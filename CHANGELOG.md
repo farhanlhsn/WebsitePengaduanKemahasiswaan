@@ -7,6 +7,13 @@ Tambahkan entri di bagian **Belum dirilis** setiap kali menggabungkan perubahan 
 ## Belum dirilis
 
 ### Keamanan
+- Halaman SPA kini dikirim dengan header keamanan dari Nginx: Content-Security-Policy (skrip hanya dari origin sendiri, tidak boleh dibingkai situs lain), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, dan `Permissions-Policy`. Versi Nginx tidak lagi diumumkan. Skrip inline pemantau performa di `index.html` dihapus agar CSP tidak perlu `unsafe-inline` untuk skrip.
+- Geolokasi IP di daftar perangkat aktif kini **mati secara bawaan**. Sebelumnya IP pengguna selalu dikirim ke `ip-api.com` lewat HTTP tanpa enkripsi. Aktifkan dengan `IP_GEOLOCATION_ENABLED=true` di `backend/.env` bila diizinkan.
+- `.env.example` tidak lagi berisi password contoh (`postgres`, `superadmin12345`): kosong, sehingga compose menolak start sampai diisi. Seed produksi menolak `superadmin12345`. Seed juga tidak lagi menaikkan akun lain yang kebetulan memakai `SEED_SUPERADMIN_EMAIL` menjadi SUPERADMIN (sebelumnya akun itu, misalnya mahasiswa yang mendaftar lebih dulu dengan email tersebut, langsung mendapat peran SUPERADMIN); superadmin lama yang terhapus dipulihkan dan semua sesinya dicabut. `PUBLIC_HTTP_PORT` di `.env.example` kini `127.0.0.1:8085`; deployment lama yang tidak mengisinya tetap memakai `8085`.
+- CI memakai token GitHub hanya-baca (`permissions: contents: read`), `actions/checkout` tidak menyimpan kredensial, dan `gitleaks-action` dikunci ke commit.
+- `docker-compose.yml` (development) hanya membuka Postgres dan Redis ke `127.0.0.1`, bukan ke seluruh jaringan lokal.
+- Endpoint health tidak lagi mengembalikan pesan error internal; detailnya hanya di log.
+- Redirect setelah login hanya menerima path internal (bukan `//host`).
 - Audit keamanan dan pentest manual November 2026 menemukan beberapa jalur yang membuka identitas pelapor anonim kepada admin, termasuk SUPERADMIN. Semuanya ditutup:
   - respons ubah status, hapus, pulihkan, dan batal laporan tidak lagi mengembalikan `userId` pelapor;
   - riwayat chat tidak lagi menyertakan `report.userId`, dan kutipan balasan atas pesan pelapor kini tampil sebagai "Anonim" (sebelumnya nama asli muncul begitu admin menekan **Balas**);
@@ -45,6 +52,7 @@ Tambahkan entri di bagian **Belum dirilis** setiap kali menggabungkan perubahan 
 - Isi Pusat Bantuan mahasiswa dipindah ke `frontend/src/pages/help/helpContent.js` dan diselaraskan dengan User Manual.
 
 ### Diperbaiki
+- Build image frontend menyalin `node_modules` dan `.env` dari komputer host ke dalam image, karena `frontend/.dockerignore` belum ada. `node_modules` host bisa menimpa hasil `npm ci` dengan binary platform lain, dan variabel `VITE_*` di `.env` lokal ikut masuk ke bundle.
 - Job pembersihan pukul 03.00 menghapus semua berkas chat yang sudah diunggah tetapi belum dikirim lebih dari 1 jam, padahal tokennya berlaku 24 jam, sehingga pengiriman pesan berikutnya gagal. Penyebabnya perbandingan path disk dengan path di database yang tidak pernah cocok.
 - Job CI `frontend` dan `e2e` gagal sejak runner `ubuntu-latest` GitHub berpindah ke Ubuntu 26.04 (`Playwright does not support chromium on ubuntu26.04-x64`). Playwright dinaikkan dari 1.60.0 ke 1.64.1, versi pertama yang mendukung Ubuntu 26.04.
 - Pusat Bantuan mahasiswa tidak lagi menyebut kolom "fakultas", verifikasi email, janji tanggapan 24 jam, atau kebijakan privasi yang belum ada; ditambah tanya jawab laporan anonim, status, edit/batal, dan sesi perangkat.
