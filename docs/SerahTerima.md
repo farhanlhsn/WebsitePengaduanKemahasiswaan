@@ -20,7 +20,7 @@ Sistem dikembangkan sebagai Computing Project Kelompok 3. Seluruh kode ada di br
 | --- | --- | --- |
 | Dokumen serah terima (ini) | Pihak kampus, tim TI | `docs/SerahTerima.md` |
 | User Manual (dengan screenshot) | Mahasiswa, admin, superadmin | [`docs/UserManual.md`](UserManual.md) |
-| Referensi API (OpenAPI, 85 endpoint) dan event Socket.IO | Developer | [`docs/api/`](api/README.md); Swagger UI di `/api/docs` |
+| Referensi API (OpenAPI, 86 endpoint) dan event Socket.IO | Developer | [`docs/api/`](api/README.md); Swagger UI di `/api/docs` |
 | Panduan Developer | Developer | [`docs/DeveloperGuide.md`](DeveloperGuide.md) |
 | Production Runbook (acuan utama deploy dan operasional) | Tim TI | [`docs/ProductionRunbook.md`](ProductionRunbook.md) |
 | User Acceptance Test | Tim proyek, kampus | [`docs/UserAcceptanceTest.md`](UserAcceptanceTest.md) |

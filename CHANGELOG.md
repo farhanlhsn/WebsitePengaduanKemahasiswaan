@@ -37,7 +37,7 @@ Tambahkan entri di bagian **Belum dirilis** setiap kali menggabungkan perubahan 
 
 ### Ditambahkan
 - Draf kebijakan privasi, SOP penanganan pengaduan, dan kebijakan retensi data di `docs/kebijakan/`, disusun dari perilaku sistem yang sebenarnya. Isian bertanda `[ISI: ...]` (penanggung jawab data, target waktu, unit eskalasi, masa simpan) harus dilengkapi dan disahkan kampus sebelum berlaku.
-- Dokumentasi OpenAPI lengkap untuk 85 endpoint REST (`backend/src/docs/openapi/*.yaml`), dengan contoh request/response dari API asli.
+- Dokumentasi OpenAPI lengkap untuk 86 endpoint REST (`backend/src/docs/openapi/*.yaml`), dengan contoh request/response dari API asli.
 - Berkas statis `docs/api/openapi.json` dan skrip `npm run docs:openapi` untuk membuatnya ulang.
 - `docs/api/README.md` (konvensi API, paginasi, rate limit, unggah berkas) dan `docs/api/SocketEvents.md` (event Socket.IO chat).
 - `docs/DeveloperGuide.md` dan berkas changelog ini.
@@ -58,6 +58,8 @@ Tambahkan entri di bagian **Belum dirilis** setiap kali menggabungkan perubahan 
 - Build image frontend menyalin `node_modules` dan `.env` dari komputer host ke dalam image, karena `frontend/.dockerignore` belum ada. `node_modules` host bisa menimpa hasil `npm ci` dengan binary platform lain, dan variabel `VITE_*` di `.env` lokal ikut masuk ke bundle.
 - Job pembersihan pukul 03.00 menghapus semua berkas chat yang sudah diunggah tetapi belum dikirim lebih dari 1 jam, padahal tokennya berlaku 24 jam, sehingga pengiriman pesan berikutnya gagal. Penyebabnya perbandingan path disk dengan path di database yang tidak pernah cocok.
 - Job CI `frontend` dan `e2e` gagal sejak runner `ubuntu-latest` GitHub berpindah ke Ubuntu 26.04 (`Playwright does not support chromium on ubuntu26.04-x64`). Playwright dinaikkan dari 1.60.0 ke 1.64.1, versi pertama yang mendukung Ubuntu 26.04.
+- Grafik Distribusi Status di Dasbor Admin dan seluruh angka di halaman Analitik (total, tingkat selesai, distribusi status, tren) kini menghitung semua laporan. Sebelumnya hanya 10 laporan terbaru (halaman pertama daftar laporan) yang dihitung, sehingga total maksimal 10 dan tingkat selesai bisa tampil 0%. Analitik memakai endpoint baru `GET /v1/api/admin/dashboard/analytics?range=24h|7d|30d|all`, yang dibatasi ke kategori yang ditugaskan untuk ADMIN.
+- Sumbu waktu grafik Tren Pengaduan tidak lagi terbalik. Titik kini berurutan dari yang terlama ke yang terbaru, periode tanpa laporan tampil sebagai 0, dan batas hari/bulan mengikuti zona waktu pengguna. Rentang 24H dikelompokkan per jam.
 - Pusat Bantuan mahasiswa tidak lagi menyebut kolom "fakultas", verifikasi email, janji tanggapan 24 jam, atau kebijakan privasi yang belum ada; ditambah tanya jawab laporan anonim, status, edit/batal, dan sesi perangkat.
 - Formulir "Kirim Tiket Bantuan" yang hanya menampilkan pesan terkirim tanpa mengirim apa pun diganti tombol email ke Bagian Kemahasiswaan; tautan "Buku Panduan", "Kebijakan Privasi", dan "Laporkan Bug" yang tidak mengarah ke mana pun dihapus.
 - Tautan WhatsApp di Pusat Bantuan kini sesuai nomor yang ditampilkan.

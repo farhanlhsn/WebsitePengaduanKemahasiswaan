@@ -29,3 +29,19 @@ exports.getDashboardStats = async (req, res) => {
 };
 
 
+
+exports.getAnalytics = async (req, res) => {
+  try {
+    const { range = 'all', tzOffset = 0 } = req.query;
+    const analytics = await adminDashboardServices.getAnalytics(req.user, { range, tzOffset });
+
+    res.status(200).json(
+      ResponseFormatter.success(analytics, 'Analytics retrieved successfully')
+    );
+  } catch (error) {
+    log.error('getAnalytics error', { error: error.message });
+    res.status(500).json(
+      ResponseFormatter.error(`Failed to get analytics: ${error.message}`, 500)
+    );
+  }
+};

@@ -299,6 +299,20 @@ export const getAdminDashboardStats = async () => {
   return response.data.data;
 };
 
+/**
+ * Distribusi status & tren laporan untuk halaman Analitik, dihitung di server
+ * dari seluruh laporan dalam rentang (bukan satu halaman daftar).
+ * @param {'24h'|'7d'|'30d'|'all'} range
+ */
+export const getAdminAnalytics = async (range = 'all') => {
+  const params = new URLSearchParams({
+    range,
+    tzOffset: String(-new Date().getTimezoneOffset()),
+  });
+  const response = await apiClient.get(`/admin/dashboard/analytics?${params}`);
+  return response.data.data;
+};
+
 // ==================== AUDIT LOGS API ====================
 
 export const getAuditLogs = async (filters = {}) => {

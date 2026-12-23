@@ -1,6 +1,6 @@
 # Dokumentasi API
 
-Referensi lengkap 85 endpoint REST tersedia dalam format OpenAPI 3.0. Halaman ini menjelaskan cara membacanya, konvensi yang berlaku di semua endpoint, dan cara memperbaruinya.
+Referensi lengkap 86 endpoint REST tersedia dalam format OpenAPI 3.0. Halaman ini menjelaskan cara membacanya, konvensi yang berlaku di semua endpoint, dan cara memperbaruinya.
 
 | Kebutuhan | Tempat |
 | --- | --- |

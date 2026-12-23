@@ -336,6 +336,127 @@ class AdminDashboardServices {
       throw error;
     }
   }
+
+  /**
+   * Agregat untuk halaman Analitik: distribusi status dan tren jumlah laporan
+   * untuk SELURUH laporan dalam rentang waktu & scope admin (bukan hanya satu
+   * halaman daftar). Tren selalu terurut kronologis, bucket kosong bernilai 0.
+   *
+   * @param {object} user
+   * @param {object} options
+   * @param {'24h'|'7d'|'30d'|'all'} options.range
+   * @param {number} options.tzOffset menit yang ditambahkan ke UTC untuk
+   *   mendapatkan waktu lokal klien (WIB = 420), agar bucket hari/bulan
+   *   mengikuti kalender pengguna.
+   */
+  async getAnalytics(user, { range = 'all', tzOffset = 0 } = {}) {
+    const config = ANALYTICS_RANGES[range];
+    if (!config) {
+      throw new Error(`Invalid analytics range: ${range}`);
+    }
+
+    try {
+      const scope = await this.resolveScope(user);
+      const since = config.hours === null
+        ? null
+        : new Date(Date.now() - config.hours * 60 * 60 * 1000);
+      const where = {
+        deletedAt: null,
+        ...scope.categoryFilter,
+        ...(since ? { createdAt: { gte: since } } : {}),
+      };
+
+      const [grouped, rows] = await Promise.all([
+        prisma.report.groupBy({ by: ['status'], where, _count: true }),
+        prisma.report.findMany({ where, select: { createdAt: true }, orderBy: { createdAt: 'asc' } }),
+      ]);
+
+      const counts = grouped.reduce((acc, item) => {
+        acc[item.status] = item._count;
+        return acc;
+      }, {});
+      const status = {
+        pending: counts.PENDING || 0,
+        inReview: counts.IN_REVIEW || 0,
+        inProgress: counts.IN_PROGRESS || 0,
+        resolved: counts.RESOLVED || 0,
+        rejected: counts.REJECTED || 0,
+        canceled: counts.CANCELED || 0,
+      };
+      status.total = Object.values(status).reduce((sum, n) => sum + n, 0);
+
+      const trend = buildTrend(rows.map((r) => r.createdAt), {
+        bucket: config.bucket,
+        since,
+        tzOffset,
+      });
+
+      log.info('getAnalytics success', { scope: scope.type, range });
+      return { range, bucket: config.bucket, status, trend };
+    } catch (error) {
+      log.error('getAnalytics failed', { error: error.message });
+      throw error;
+    }
+  }
+}
+
+const ANALYTICS_RANGES = {
+  '24h': { hours: 24, bucket: 'hour' },
+  '7d': { hours: 24 * 7, bucket: 'day' },
+  '30d': { hours: 24 * 30, bucket: 'day' },
+  all: { hours: null, bucket: 'month' },
+};
+
+// Tanggal digeser ke waktu lokal klien lalu dibaca dengan getter UTC, sehingga
+// komponen tahun/bulan/hari/jam = kalender lokal tanpa bergantung TZ server.
+const toLocal = (date, tzOffset) => new Date(new Date(date).getTime() + tzOffset * 60 * 1000);
+
+const pad = (n) => String(n).padStart(2, '0');
+
+const bucketKey = (local, bucket) => {
+  const ym = `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}`;
+  if (bucket === 'month') return ym;
+  const ymd = `${ym}-${pad(local.getUTCDate())}`;
+  if (bucket === 'day') return ymd;
+  return `${ymd}T${pad(local.getUTCHours())}`;
+};
+
+const floorToBucket = (local, bucket) => {
+  const d = new Date(local);
+  if (bucket === 'month') d.setUTCDate(1);
+  if (bucket !== 'hour') d.setUTCHours(0);
+  d.setUTCMinutes(0, 0, 0);
+  return d;
+};
+
+const nextBucket = (d, bucket) => {
+  if (bucket === 'month') d.setUTCMonth(d.getUTCMonth() + 1);
+  else if (bucket === 'day') d.setUTCDate(d.getUTCDate() + 1);
+  else d.setUTCHours(d.getUTCHours() + 1);
+};
+
+function buildTrend(dates, { bucket, since, tzOffset }) {
+  const localDates = dates.map((d) => toLocal(d, tzOffset));
+  let start;
+  if (since) {
+    start = toLocal(since, tzOffset);
+  } else if (localDates.length > 0) {
+    start = localDates.reduce((min, d) => (d < min ? d : min));
+  } else {
+    return [];
+  }
+
+  const counts = new Map();
+  const end = floorToBucket(toLocal(new Date(), tzOffset), bucket);
+  for (let cursor = floorToBucket(start, bucket); cursor <= end; nextBucket(cursor, bucket)) {
+    counts.set(bucketKey(cursor, bucket), 0);
+  }
+  localDates.forEach((d) => {
+    const key = bucketKey(d, bucket);
+    if (counts.has(key)) counts.set(key, counts.get(key) + 1);
+  });
+
+  return Array.from(counts, ([period, count]) => ({ period, count }));
 }
 
 module.exports = new AdminDashboardServices();

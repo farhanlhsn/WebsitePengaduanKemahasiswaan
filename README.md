@@ -119,7 +119,7 @@ Sistem menyediakan 23 kategori bawaan, antara lain: Kekerasan Seksual, Sarana da
 | `/api/health/ready` | Readiness probe (DB + Redis reachable) |
 | `/api/docs` | Swagger API documentation (non-production) |
 
-Referensi lengkap 85 endpoint (parameter, body, contoh respons, hak akses) ada di Swagger UI dan di [`docs/api/openapi.json`](docs/api/openapi.json). Konvensi, paginasi, dan rate limit dijelaskan di [`docs/api/README.md`](docs/api/README.md); event chat real-time di [`docs/api/SocketEvents.md`](docs/api/SocketEvents.md).
+Referensi lengkap 86 endpoint (parameter, body, contoh respons, hak akses) ada di Swagger UI dan di [`docs/api/openapi.json`](docs/api/openapi.json). Konvensi, paginasi, dan rate limit dijelaskan di [`docs/api/README.md`](docs/api/README.md); event chat real-time di [`docs/api/SocketEvents.md`](docs/api/SocketEvents.md).
 
 ## 📚 Dokumentasi
 
