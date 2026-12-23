@@ -152,6 +152,9 @@ const ChatList = ({ onReportSelect }) => {
   const handleReportClick = async (report) => {
     try {
       await selectReport(report);
+      // Selama memuat, pengguna bisa sudah menekan Kembali atau memilih laporan
+      // lain; jangan membuka lagi percakapan yang sudah ditinggalkan.
+      if (useChatStore.getState().currentReport?.id !== report.id) return;
       onReportSelect?.(report);
       sessionStorage.setItem('lastSelectedReportId', report.id);
     } catch (error) {

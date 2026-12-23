@@ -362,6 +362,14 @@ const ChatInterface = ({
     });
   };
 
+  // Lampiran berada di dalam bubble yang di ponsel membuka menu pesan saat
+  // diketuk; hentikan event agar hanya pratinjau yang terbuka.
+  const openFilePreview = (event, attachment) => {
+    event.stopPropagation();
+    setPreviewFile(attachment);
+    setFilePreviewOpen(true);
+  };
+
   const renderFileAttachment = (attachment) => {
     const isImage = attachment.fileType?.startsWith('image/');
     
@@ -384,10 +392,7 @@ const ChatInterface = ({
               }
             }
           }}
-          onClick={() => {
-            setPreviewFile(attachment);
-            setFilePreviewOpen(true);
-          }}
+          onClick={(event) => openFilePreview(event, attachment)}
         >
           <Box
             component="img"
@@ -438,10 +443,7 @@ const ChatInterface = ({
             bgcolor: alpha(theme.palette.background.paper, 0.9),
           }
         }}
-        onClick={() => {
-          setPreviewFile(attachment);
-          setFilePreviewOpen(true);
-        }}
+        onClick={(event) => openFilePreview(event, attachment)}
       >
         <Stack direction="row" alignItems="center" spacing={1}>
           <Description fontSize="small" />

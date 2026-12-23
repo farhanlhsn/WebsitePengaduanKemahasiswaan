@@ -26,6 +26,11 @@ function clearAllTypingTimeouts() {
   typingTimeouts.clear();
 }
 
+// Nomor urut pemilihan laporan. selectReport berjalan asinkron; bila pengguna
+// menutup percakapan atau membuka laporan lain sebelum selesai, nomornya sudah
+// berganti dan sisa proses yang lama diabaikan.
+let selectionSeq = 0;
+
 const useChatStore = create(
   devtools(
     (set, get) => ({
@@ -243,7 +248,8 @@ const useChatStore = create(
         } catch {
           // storage tidak tersedia (mode privat); tidak masalah
         }
-        set({ currentReport: null, messages: [] });
+        selectionSeq += 1; // batalkan selectReport yang masih berjalan
+        set({ currentReport: null, messages: [], isMessagesLoading: false });
       },
 
       // **FIXED**: Select report logic
@@ -252,31 +258,39 @@ const useChatStore = create(
         // Prevent re-selecting the same report
         if (currentReport?.id === report.id) return;
 
+        const seq = ++selectionSeq;
+        const isStale = () => seq !== selectionSeq;
+
         try {
           // Use a specific loading state for the message panel
           set({ isMessagesLoading: true, error: null, messages: [] });
 
           await socketService.joinRoom(report.id);
+          if (isStale()) return;
           set({ currentReport: report });
 
           await get().getMessages(report.id);
+          if (isStale()) return;
           await get().markMessagesAsRead(report.id);
           get().updateReportInList(report.id, { unreadCount: 0 });
 
         } catch (error) {
+          if (isStale()) return;
           set({
             error: error.message || 'Gagal bergabung ke chat laporan ini.',
             currentReport: null,
             messages: [],
           });
         } finally {
-          set({ isMessagesLoading: false });
+          if (!isStale()) set({ isMessagesLoading: false });
         }
       },
       
       getMessages: async (reportId, page = 1, limit = 50) => {
         try {
           const response = await chatApi.getMessages(reportId, page, limit);
+          // Percakapan sudah ditutup atau diganti selama permintaan berjalan.
+          if (get().currentReport?.id !== reportId) return;
           if (response.status === 'success') {
             const { messages, pagination } = response.data;
             
@@ -305,6 +319,7 @@ const useChatStore = create(
             set({ messages: enriched, pagination });
           }
         } catch (error) {
+          if (get().currentReport?.id !== reportId) return;
           set({ error: error.message, messages: [] });
         }
       },
