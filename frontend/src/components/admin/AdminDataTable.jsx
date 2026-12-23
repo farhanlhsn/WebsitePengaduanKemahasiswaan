@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Avatar,
   Box,
@@ -38,6 +38,22 @@ import { alpha, useTheme } from '@mui/material/styles';
 import StatusBadge from '../ui/StatusBadge';
 import EnhancedButton from '../ui/EnhancedButton';
 import SearchInput from '../ui/SearchInput';
+import { checkboxCellSx, CHECKBOX_CELL_WIDTH } from '../../utils/tableStyles';
+import EmailText from '../ui/EmailText';
+
+// Tata letak mengikuti lebar ruang tabel itu sendiri, bukan lebar layar:
+// di laptop 900–1000px sidebar admin menyisakan ruang yang terlalu sempit
+// untuk tabel walau layarnya tergolong "desktop".
+// - Ruang < COMPACT_BELOW px  → tampilan daftar kartu (seperti di ponsel).
+// - Kolom dengan `hideBelow: <px>` hanya tampil bila ruang tabel ≥ nilai itu,
+//   sehingga kolom utama dan chip-nya tidak terpangkas.
+const COMPACT_BELOW = 720;
+// Cadangan untuk scrollbar vertikal tabel (maxHeight 600) di OS yang
+// scrollbar-nya memakan tempat; kelebihan ruang dibagi rata ke kolom.
+const SCROLLBAR_ALLOWANCE = 18;
+
+// Sel aksi: tombol titik tiga (30px) harus muat di kolom 58px.
+const actionCellSx = { width: 58, px: 0.5 };
 
 const AdminDataTable = ({
   data = [],
@@ -66,6 +82,38 @@ const AdminDataTable = ({
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const rootRef = useRef(null);
+  const [containerWidth, setContainerWidth] = useState(null);
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el) return undefined;
+    const update = () => setContainerWidth(el.clientWidth);
+    update();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  // Sebelum lebar terukur, pakai breakpoint layar sebagai perkiraan.
+  const isCompact = containerWidth === null ? isMobile : containerWidth < COMPACT_BELOW;
+  const visibleColumns = useMemo(
+    () => columns.filter((column) => !column.hideBelow || containerWidth === null || containerWidth >= column.hideBelow),
+    [columns, containerWidth]
+  );
+  // Pada tableLayout 'fixed', persentase dihitung dari lebar seluruh tabel,
+  // jadi bila sebagian kolom disembunyikan sisanya tidak terbagi rata. Lebar
+  // persen kolom yang tampil dinormalkan ke ruang setelah kolom checkbox dan
+  // aksi, lalu dipakai dalam px (lebar tabel sudah diketahui dari observer).
+  const columnWidths = useMemo(() => {
+    const percent = (column) => (typeof column.width === 'string' && column.width.endsWith('%') ? parseFloat(column.width) : null);
+    const totalPercent = visibleColumns.reduce((sum, column) => sum + (percent(column) || 0), 0);
+    const fixedPx = (selectable ? CHECKBOX_CELL_WIDTH : 0) + (actions.length > 0 ? actionCellSx.width : 0) + SCROLLBAR_ALLOWANCE;
+    return Object.fromEntries(visibleColumns.map((column) => {
+      const pct = percent(column);
+      if (containerWidth === null || !pct || !totalPercent) return [column.field, column.width];
+      return [column.field, Math.floor(((containerWidth - fixedPx) * pct) / totalPercent)];
+    }));
+  }, [visibleColumns, containerWidth, selectable, actions.length]);
   const [selected, setSelected] = useState([]);
   const [orderBy, setOrderBy] = useState('');
   const [order, setOrder] = useState('asc');
@@ -212,7 +260,17 @@ const AdminDataTable = ({
       case 'status':
         return <StatusBadge status={value} size="small" />;
       case 'chip':
-        return <Chip label={value || '-'} size="small" color={column.chipColor || 'default'} variant={column.chipVariant || 'filled'} />;
+        return (
+          <Chip
+            label={column.valueLabels?.[value] ?? (value || '-')}
+            size="small"
+            color={column.chipColor || 'default'}
+            variant={column.chipVariant || 'filled'}
+            sx={{ maxWidth: '100%' }}
+          />
+        );
+      case 'email':
+        return <EmailText email={value} />;
       case 'date':
         return value ? new Date(value).toLocaleDateString('id-ID') : '-';
       case 'currency':
@@ -272,7 +330,7 @@ const AdminDataTable = ({
   );
 
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
+    <Paper ref={rootRef} variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
       <Box sx={{ p: { xs: 1.5, sm: 2 }, borderBottom: '1px solid', borderColor: 'divider' }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
           <Typography variant="h6" fontWeight={800}>{title}</Typography>
@@ -296,12 +354,14 @@ const AdminDataTable = ({
           </Stack>
         </Box>
 
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.25} alignItems={{ xs: 'stretch', md: 'center' }} sx={{ mt: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: { md: 240 } }}>
+        {/* Wrap: pencarian mengambil satu baris penuh bila ruang tidak cukup,
+            filter turun ke baris berikutnya alih-alih terpotong di kanan. */}
+        <Box sx={{ mt: 1.5, display: 'flex', flexWrap: 'wrap', gap: 1.25, alignItems: 'center' }}>
+          <Box sx={{ flex: '999 1 320px', minWidth: 0 }}>
             <SearchInput value={searchQuery} onChange={(event) => handleSearch(event.target.value)} placeholder={searchPlaceholder} />
           </Box>
           {filters.map((filter) => (
-            <FormControl key={filter.field} size="small" sx={{ minWidth: { xs: '100%', md: 150 } }}>
+            <FormControl key={filter.field} size="small" sx={{ flex: '1 1 140px', minWidth: 0, maxWidth: { lg: 200 } }}>
               <InputLabel>{filter.label}</InputLabel>
               <Select value={filterValues[filter.field] || ''} label={filter.label} onChange={(event) => handleFilterChange(filter.field, event.target.value)}>
                 <MenuItem value="">Semua</MenuItem>
@@ -309,29 +369,32 @@ const AdminDataTable = ({
               </Select>
             </FormControl>
           ))}
-        </Stack>
+        </Box>
       </Box>
 
-      {isMobile ? <MobileList /> : (
+      {isCompact ? <MobileList /> : (
         <TableContainer sx={{ maxHeight: 600, overflowX: 'auto' }}>
-          <Table stickyHeader size="small" sx={{ width: '100%', minWidth: 720, tableLayout: 'fixed' }}>
+          <Table stickyHeader size="small" sx={{ width: '100%', tableLayout: 'fixed' }}>
             <TableHead>
               <TableRow>
                 {selectable && (
-                  <TableCell padding="checkbox" sx={{ width: 48, bgcolor: 'background.paper' }}>
+                  <TableCell padding="none" sx={{ ...checkboxCellSx, bgcolor: 'background.paper' }}>
                     <Checkbox
+                      size="small"
+                      sx={{ p: 0.5 }}
+                      inputProps={{ 'aria-label': 'Pilih semua baris di halaman ini' }}
                       indeterminate={selectedOnPage > 0 && selectedOnPage < paginatedData.length}
                       checked={paginatedData.length > 0 && selectedOnPage === paginatedData.length}
                       onChange={handleSelectAll}
                     />
                   </TableCell>
                 )}
-                {columns.map((column) => (
+                {visibleColumns.map((column) => (
                   <TableCell
                     key={column.field}
                     sortDirection={orderBy === column.field ? order : false}
                     sx={{
-                      width: column.width,
+                      width: columnWidths[column.field],
                       fontWeight: 700,
                       bgcolor: 'background.paper',
                       py: 1.25,
@@ -345,31 +408,42 @@ const AdminDataTable = ({
                     ) : column.headerName}
                   </TableCell>
                 ))}
-                {actions.length > 0 && <TableCell align="center" sx={{ width: 58, fontWeight: 700, bgcolor: 'background.paper' }}>Aksi</TableCell>}
+                {actions.length > 0 && <TableCell align="center" sx={{ ...actionCellSx, fontWeight: 700, bgcolor: 'background.paper' }}>Aksi</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
               {loading ? [...Array(Math.min(currentRowsPerPage, 10))].map((_, index) => (
                 <TableRow key={index}>
-                  {selectable && <TableCell><Skeleton width={24} /></TableCell>}
-                  {columns.map((column) => <TableCell key={column.field}><Skeleton /></TableCell>)}
-                  {actions.length > 0 && <TableCell><Skeleton width={24} /></TableCell>}
+                  {selectable && <TableCell padding="none" sx={checkboxCellSx}><Skeleton width={20} sx={{ mx: 'auto' }} /></TableCell>}
+                  {visibleColumns.map((column) => <TableCell key={column.field}><Skeleton /></TableCell>)}
+                  {actions.length > 0 && <TableCell sx={actionCellSx}><Skeleton width={24} sx={{ mx: 'auto' }} /></TableCell>}
                 </TableRow>
               )) : paginatedData.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={columns.length + (selectable ? 1 : 0) + (actions.length ? 1 : 0)} align="center" sx={{ py: 1 }}>
+                  <TableCell colSpan={visibleColumns.length + (selectable ? 1 : 0) + (actions.length ? 1 : 0)} align="center" sx={{ py: 1 }}>
                     <EmptyState />
                   </TableCell>
                 </TableRow>
               ) : paginatedData.map((row) => (
                 <TableRow key={row.id} hover selected={selected.includes(row.id)} sx={{ '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.025) } }}>
-                  {selectable && <TableCell padding="checkbox"><Checkbox checked={selected.includes(row.id)} onChange={() => handleSelectRow(row.id)} /></TableCell>}
-                  {columns.map((column) => (
+                  {selectable && (
+                    // Sejajar dengan baris pertama teks (sel lain rata atas, py 10px).
+                    <TableCell padding="none" sx={{ ...checkboxCellSx, verticalAlign: 'top', pt: 0.75 }}>
+                      <Checkbox
+                        size="small"
+                        sx={{ p: 0.5 }}
+                        checked={selected.includes(row.id)}
+                        onChange={() => handleSelectRow(row.id)}
+                        inputProps={{ 'aria-label': 'Pilih baris' }}
+                      />
+                    </TableCell>
+                  )}
+                  {visibleColumns.map((column) => (
                     <TableCell key={column.field} sx={{ py: 1.25, px: 1.25, verticalAlign: 'top', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
                       {renderCellContent(row, column)}
                     </TableCell>
                   ))}
-                  {actions.length > 0 && <TableCell align="center"><ActionButton row={row} /></TableCell>}
+                  {actions.length > 0 && <TableCell align="center" sx={actionCellSx}><ActionButton row={row} /></TableCell>}
                 </TableRow>
               ))}
             </TableBody>

@@ -12,6 +12,8 @@ import AdminSectionHeader from './AdminSectionHeader';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { exportUsersToExcel } from '../../utils/exportUtils';
 
+const ROLE_LABELS = { MAHASISWA: 'Mahasiswa', ADMIN: 'Admin', SUPERADMIN: 'Super Admin' };
+
 const AdminUsersPage = () => {
   const { onMobileMenuClick } = useOutletContext() ?? {};
   const { users, loading, error, getAllUsers, verifyStudent, deleteUser, restoreUser } = useUserStore();
@@ -44,13 +46,17 @@ const AdminUsersPage = () => {
 
   const columns = useMemo(
     () => [
-      { field: 'name', headerName: 'Nama', sortable: true, width: '19%' },
-      { field: 'nim', headerName: 'NIM', sortable: true, width: '12%' },
-      { field: 'email', headerName: 'Email', sortable: true, maxLength: 30, width: '22%' },
-      { field: 'status', headerName: 'Status', type: 'status', sortable: true, width: '14%' },
-      { field: 'isVerified', headerName: 'Terverifikasi', type: 'boolean', sortable: true, width: '13%' },
-      { field: 'role', headerName: 'Peran', type: 'chip', chipColor: 'primary', sortable: true, width: '10%' },
-      { field: 'createdAt', headerName: 'Tanggal Daftar', type: 'date', sortable: true, width: '10%' },
+      // hideBelow = lebar ruang tabel minimum (px) agar kolom ditampilkan.
+      // Dihitung dari lebar isi terlebar: chip "Super Admin" 96px, "Menunggu"
+      // 90px, judul kolom + ikon urut ±80–110px (ditambah padding sel 20px).
+      { field: 'name', headerName: 'Nama', sortable: true, width: '18%' },
+      { field: 'nim', headerName: 'NIM', sortable: true, width: '12%', hideBelow: 780 },
+      { field: 'email', headerName: 'Email', type: 'email', sortable: true, width: '24%' },
+      { field: 'status', headerName: 'Status', type: 'status', sortable: true, width: '15%' },
+      // Isinya sama dengan Status (Aktif = terverifikasi), jadi hanya di layar sangat lebar.
+      { field: 'isVerified', headerName: 'Terverifikasi', type: 'boolean', sortable: true, width: '12%', hideBelow: 1300 },
+      { field: 'role', headerName: 'Peran', type: 'chip', chipColor: 'primary', sortable: true, width: '15%', valueLabels: ROLE_LABELS },
+      { field: 'createdAt', headerName: 'Tanggal Daftar', type: 'date', sortable: true, width: '12%', hideBelow: 920 },
     ],
     []
   );
