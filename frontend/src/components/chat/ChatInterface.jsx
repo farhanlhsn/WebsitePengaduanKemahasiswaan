@@ -3,12 +3,12 @@ import {
   Box, Paper, Typography, TextField, IconButton, Avatar, Chip,
   List, ListItem, ListItemAvatar, ListItemText, Divider,
   Badge, Menu, MenuItem, Tooltip, Stack, Alert, CircularProgress,
-  Dialog, DialogTitle, DialogContent, DialogActions, Button
+  Dialog, DialogTitle, DialogContent, DialogActions, Button, useMediaQuery
 } from '@mui/material';
 import {
   Send, AttachFile, MoreVert, Reply, Delete,
   Check, DoneAll, Schedule, Person, AdminPanelSettings,
-  Close, Image, Description, GetApp, VisibilityOff, KeyboardArrowDown
+  Close, Image, Description, GetApp, VisibilityOff, KeyboardArrowDown, ArrowBack
 } from '@mui/icons-material';
 import { styled, alpha, useTheme } from '@mui/material/styles';
 import { formatDistanceToNow } from 'date-fns';
@@ -30,6 +30,10 @@ const ChatContainer = styled(Paper)(({ theme }) => ({
 
 const ChatHeader = styled(Box)(({ theme }) => ({
   padding: theme.spacing(2, 3),
+  gap: theme.spacing(1),
+  [theme.breakpoints.down('md')]: {
+    padding: theme.spacing(1.25, 1.5),
+  },
   borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
   background: `linear-gradient(135deg, 
     ${alpha(theme.palette.primary.main, 0.05)} 0%, 
@@ -63,6 +67,10 @@ const MessageBubble = styled(Box, {
   maxWidth: '70%',
   padding: theme.spacing(1.5, 2),
   borderRadius: 18,
+  [theme.breakpoints.down('md')]: {
+    maxWidth: '82%',
+    padding: theme.spacing(1.25, 1.75),
+  },
   marginBottom: theme.spacing(1),
   position: 'relative',
   wordBreak: 'break-word',
@@ -104,6 +112,10 @@ const MessageBubble = styled(Box, {
 
 const InputContainer = styled(Box)(({ theme }) => ({
   padding: theme.spacing(2, 3),
+  [theme.breakpoints.down('md')]: {
+    padding: theme.spacing(1, 1.5),
+    paddingBottom: `calc(${theme.spacing(1)} + env(safe-area-inset-bottom))`,
+  },
   borderTop: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
   backgroundColor: theme.palette.background.paper,
   display: 'flex',
@@ -130,10 +142,30 @@ const BACKEND_UPLOAD_URL = import.meta.env.VITE_API_URL
   ? import.meta.env.VITE_API_URL.replace(/\/v1\/api\/?$/,'')
   : 'http://localhost:6060';
 
+// Gaya kontainer saat chat dibuka layar penuh di ponsel (lihat ResponsiveChat).
+const FULL_SCREEN_SX = {
+  borderRadius: 0,
+  border: 'none',
+  boxShadow: 'none',
+  minHeight: 0,
+  height: '100%',
+};
+
+/**
+ * @param {object} props
+ * @param {boolean} [props.placeholder]
+ * @param {() => void} [props.onBack] bila diisi, chat tampil layar penuh
+ *   (mode ponsel) dengan tombol kembali ke daftar percakapan di header.
+ */
 const ChatInterface = ({ 
-  placeholder = false
+  placeholder = false,
+  onBack,
 }) => {
   const theme = useTheme();
+  // Di layar sentuh kecil, menu pesan dibuka dengan mengetuk bubble; tombol
+  // titik tiga di samping bubble disembunyikan agar bubble bisa lebih lebar.
+  const isCompact = useMediaQuery(theme.breakpoints.down('md'));
+  const containerSx = onBack ? FULL_SCREEN_SX : undefined;
   const { user } = useAuthStore();
   const { 
     currentReport, 
@@ -175,15 +207,23 @@ const ChatInterface = ({
   const prevMessagesCountRef = useRef(0);
   const [showNewMessageButton, setShowNewMessageButton] = useState(false);
 
+  // Gulung kontainer pesan saja. scrollIntoView ikut menggulung halaman induk
+  // (di ponsel seluruh halaman melompat ke bawah).
+  const scrollMessagesToBottom = useCallback((behavior = 'smooth') => {
+    const el = messagesContainerRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior });
+  }, []);
+
   const scrollToBottom = useCallback((behavior = 'smooth') => {
-    messagesEndRef.current?.scrollIntoView({ behavior });
+    scrollMessagesToBottom(behavior);
     isNearBottomRef.current = true;
     setShowNewMessageButton(false);
-  }, []);
+  }, [scrollMessagesToBottom]);
 
   // Saat berpindah laporan, reset status scroll dan kembali ke bawah
   useEffect(() => {
     isNearBottomRef.current = true;
+    prevMessagesCountRef.current = 0;
     setShowNewMessageButton(false);
   }, [currentReport?.id]);
 
@@ -197,7 +237,11 @@ const ChatInterface = ({
   };
 
   useEffect(() => {
+    // Selama memuat, daftar pesan belum dirender (spinner); tunggu selesai
+    // agar pesan terbaru langsung terlihat saat percakapan dibuka.
+    if (isMessagesLoading) return;
     const count = messages?.length || 0;
+    const isFirstPaint = prevMessagesCountRef.current === 0;
     const grew = count > prevMessagesCountRef.current;
     prevMessagesCountRef.current = count;
     if (!count) return;
@@ -208,12 +252,12 @@ const ChatInterface = ({
 
     if (isNearBottomRef.current || isOwnLastMessage) {
       // Selalu ikuti pesan yang dikirim sendiri, atau bila sudah di bawah
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      scrollMessagesToBottom(isFirstPaint ? 'auto' : 'smooth');
       setShowNewMessageButton(false);
     } else if (grew) {
       setShowNewMessageButton(true);
     }
-  }, [messages, user?.id]);
+  }, [messages, user?.id, isMessagesLoading, scrollMessagesToBottom]);
 
   const handleSendMessage = async () => {
     if (!newMessage.trim() && !selectedFile) return;
@@ -459,6 +503,27 @@ const ChatInterface = ({
     : '';
 
   // Placeholder state
+  // Mode layar penuh (ponsel) sebelum laporan selesai dipilih: tampilkan
+  // tombol kembali dan indikator memuat, bukan panduan "pilih laporan".
+  if (onBack && !placeholder && !currentReport) {
+    return (
+      <ChatContainer sx={containerSx}>
+        <ChatHeader>
+          <IconButton edge="start" onClick={onBack} aria-label="Kembali ke daftar percakapan">
+            <ArrowBack />
+          </IconButton>
+        </ChatHeader>
+        <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', p: 3 }}>
+          {error ? (
+            <Alert severity="error" onClose={clearError}>{error}</Alert>
+          ) : (
+            <CircularProgress />
+          )}
+        </Box>
+      </ChatContainer>
+    );
+  }
+
   if (placeholder || !currentReport) {
     return (
       <ChatContainer>
@@ -490,19 +555,24 @@ const ChatInterface = ({
   }
 
   return (
-    <ChatContainer>
+    <ChatContainer sx={containerSx}>
       {/* Chat Header */}
       <ChatHeader>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.25, md: 2 }, minWidth: 0 }}>
+          {onBack && (
+            <IconButton edge="start" onClick={onBack} aria-label="Kembali ke daftar percakapan">
+              <ArrowBack />
+            </IconButton>
+          )}
           <Avatar sx={{
             bgcolor: currentReport?.isAnonymous ? 'warning.light' : 'primary.main',
             color: currentReport?.isAnonymous ? 'warning.dark' : 'common.white',
           }}>
             {currentReport?.isAnonymous ? <VisibilityOff /> : <Person />}
           </Avatar>
-          <Box>
-            <Stack direction="row" spacing={1} alignItems="center">
-              <Typography variant="subtitle1" fontWeight={600}>
+          <Box sx={{ minWidth: 0 }}>
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+              <Typography variant="subtitle1" fontWeight={600} noWrap={isCompact} sx={{ lineHeight: 1.3 }}>
                 {reportTitle || `Laporan #${reportId}`}
               </Typography>
               {currentReport?.isAnonymous && (
@@ -521,7 +591,7 @@ const ChatInterface = ({
                 />
               )}
             </Stack>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" noWrap component="div">
               Laporan: {reportId}
             </Typography>
           </Box>
@@ -560,7 +630,7 @@ const ChatInterface = ({
             </Typography>
           </Box>
         ) : (
-          <Stack spacing={2} sx={{ p: 2 }}>
+          <Stack spacing={{ xs: 1.5, md: 2 }} sx={{ p: { xs: 1.5, md: 2 } }}>
             {error && (
               <Alert severity="error" onClose={clearError} sx={{ mb: 2 }}>
                 {error}
@@ -612,7 +682,12 @@ const ChatInterface = ({
                     alignItems: 'flex-end',
                     gap: 1
                   }}>
-                    <MessageBubble isOwn={isOwn} isAdmin={isAdmin}>
+                    <MessageBubble
+                      isOwn={isOwn}
+                      isAdmin={isAdmin}
+                      onClick={isCompact ? (e) => handleMenuOpen(e, message) : undefined}
+                      sx={isCompact ? { cursor: 'pointer' } : undefined}
+                    >
                       {/* Reply quote */}
                       {message.replyTo && (
                         <Box sx={{
@@ -670,13 +745,16 @@ const ChatInterface = ({
                       </Box>
                     </MessageBubble>
                     
-                    <IconButton 
-                      size="small" 
-                      sx={{ opacity: 0.5 }}
-                      onClick={(e) => handleMenuOpen(e, message)}
-                    >
-                      <MoreVert fontSize="small" />
-                    </IconButton>
+                    {!isCompact && (
+                      <IconButton 
+                        size="small" 
+                        sx={{ opacity: 0.5 }}
+                        onClick={(e) => handleMenuOpen(e, message)}
+                        aria-label="Opsi pesan"
+                      >
+                        <MoreVert fontSize="small" />
+                      </IconButton>
+                    )}
                   </Box>
                 </Box>
               );
@@ -710,7 +788,7 @@ const ChatInterface = ({
       </Box>
 
       {/* Indikator mengetik */}
-      <Box sx={{ px: 3, height: 20, display: 'flex', alignItems: 'center' }}>
+      <Box sx={{ px: { xs: 2, md: 3 }, height: 20, display: 'flex', alignItems: 'center' }}>
         {typingLabel && (
           <Typography variant="caption" color="text.secondary" fontStyle="italic" noWrap>
             {typingLabel}

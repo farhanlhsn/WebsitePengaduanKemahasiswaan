@@ -232,6 +232,20 @@ const useChatStore = create(
         }
       },
       
+      // Tutup percakapan aktif (mis. tombol kembali di tampilan ponsel) agar
+      // daftar percakapan tampil lagi. Room socket dibiarkan, sama seperti saat
+      // berpindah laporan, sehingga membuka ulang tetap cepat. Pilihan terakhir
+      // di sessionStorage ikut dihapus; kalau tidak, ChatList yang dipasang
+      // ulang akan langsung membuka percakapan itu lagi.
+      clearSelection: () => {
+        try {
+          sessionStorage.removeItem('lastSelectedReportId');
+        } catch {
+          // storage tidak tersedia (mode privat); tidak masalah
+        }
+        set({ currentReport: null, messages: [] });
+      },
+
       // **FIXED**: Select report logic
       selectReport: async (report) => {
         const { currentReport } = get();

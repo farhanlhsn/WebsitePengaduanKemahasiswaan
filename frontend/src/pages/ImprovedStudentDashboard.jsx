@@ -24,6 +24,7 @@ import ReportDetailModal from '../components/dashboard/ReportDetailModal';
 import StudentNotificationMenu from '../components/dashboard/StudentNotificationMenu';
 import ChatList from '../components/chat/ChatList';
 import ChatInterface from '../components/chat/ChatInterface';
+import ResponsiveChat from '../components/chat/ResponsiveChat';
 import ProfilePage from './ProfilePage';
 import SettingsPage from './SettingsPage';
 import HelpPage from './HelpPage';
@@ -38,7 +39,7 @@ export default React.memo(function ImprovedStudentDashboard() {
   const { categories, getCategories } = useCategoryStore();
   const { userStats, getUserStatsById } = useUserStore();
   const { user } = useAuthStore();
-  const { selectReport } = useChatStore();
+  const { selectReport, currentReport: currentChatReport, clearSelection: clearChatSelection } = useChatStore();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -246,14 +247,16 @@ export default React.memo(function ImprovedStudentDashboard() {
         return (
           <>
             {commonHeader(t('chat.title'), t('chat.subtitle'))}
-            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: 3, height: { lg: 'calc(100vh - 200px)' } }}>
-              <Box sx={{ width: { xs: '100%', lg: '350px' }, flexShrink: 0 }}>
-                <ChatList onReportSelect={selectReport} />
+            <ResponsiveChat showDetail={Boolean(currentChatReport)} onBack={clearChatSelection} onReportSelect={selectReport}>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: 3, height: { lg: 'calc(100vh - 200px)' } }}>
+                <Box sx={{ width: { xs: '100%', lg: '350px' }, flexShrink: 0 }}>
+                  <ChatList onReportSelect={selectReport} />
+                </Box>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <ChatInterface />
+                </Box>
               </Box>
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <ChatInterface />
-              </Box>
-            </Box>
+            </ResponsiveChat>
           </>
         );
       case 'profile':

@@ -18,6 +18,11 @@ import { getStatusConfig } from '../../utils/statusConfig';
 const ChatListContainer = styled(Box)(({ theme }) => ({
   height: '100%',
   minHeight: 600,
+  // Ponsel: daftar tampil sendiri (lihat ResponsiveChat), tinggi mengikuti isi.
+  [theme.breakpoints.down('md')]: {
+    height: 'auto',
+    minHeight: 0,
+  },
   width: '100%',
   backgroundColor: theme.palette.background.paper,
   borderRadius: 16,

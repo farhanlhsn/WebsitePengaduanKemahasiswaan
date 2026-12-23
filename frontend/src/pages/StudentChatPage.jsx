@@ -11,6 +11,7 @@ import useAuthStore from '../stores/authStore'; // Import auth store
 // Lazy load chat components to keep bundle small
 const ChatList = React.lazy(() => import('../components/chat/ChatList'));
 const ChatInterface = React.lazy(() => import('../components/chat/ChatInterface'));
+const ResponsiveChat = React.lazy(() => import('../components/chat/ResponsiveChat'));
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 
 export default function StudentChatPage() {
@@ -23,6 +24,7 @@ export default function StudentChatPage() {
   const getReportsWithMessages = useChatStore((state) => state.getReportsWithMessages);
   const selectReport = useChatStore((state) => state.selectReport);
   const initialize = useChatStore((state) => state.initialize);
+  const clearSelection = useChatStore((state) => state.clearSelection);
   const { getReportById } = useReportStore();
 
   // Establish socket connection once when the user ID is available.
@@ -71,25 +73,40 @@ export default function StudentChatPage() {
   // It should run when reportId changes or when reports are first loaded.
   }, [reportId, reports, getReportById, selectReport, getReportsWithMessages]);
 
+  const openReport = (r) => navigate(`/dashboard/chat/${r.id}`);
+
+  const pageHeader = (onBackClick) => (
+    <Box sx={{ mb: { xs: 2, md: 3 }, display: 'flex', alignItems: 'center', gap: 1 }}>
+      <IconButton onClick={onBackClick} aria-label="Kembali">
+        <ArrowBack />
+      </IconButton>
+      <Typography variant="h5" fontWeight={700}>Percakapan</Typography>
+    </Box>
+  );
+
   return (
     <Suspense fallback={<LoadingSpinner fullScreen message="Memuat chat..." />}> 
-      <Box sx={{ p: { xs: 2, md: 3 }, minHeight: '100vh', bgcolor: '#f8f9fa' }}>
-        <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <IconButton onClick={() => navigate(-1)}>
-            <ArrowBack />
-          </IconButton>
-          <Typography variant="h5" fontWeight={700}>Percakapan</Typography>
-        </Box>
-
-        <Grid container spacing={3}>
-          {/* Adjusted width for better layout on larger screens */}
-          <Grid size={{ xs: 12, md: 4, lg: 3 }}>
-            <ChatList onReportSelect={(r) => navigate(`/dashboard/chat/${r.id}`)} />
+      <Box sx={{ p: { xs: 2, md: 3 }, minHeight: '100dvh', bgcolor: '#f8f9fa' }}>
+        <ResponsiveChat
+          showDetail={Boolean(reportId)}
+          onBack={() => {
+            clearSelection();
+            navigate('/dashboard/chat');
+          }}
+          onReportSelect={openReport}
+          mobileHeader={pageHeader(() => navigate('/dashboard'))}
+        >
+          {pageHeader(() => navigate(-1))}
+          <Grid container spacing={3}>
+            {/* Adjusted width for better layout on larger screens */}
+            <Grid size={{ xs: 12, md: 4, lg: 3 }}>
+              <ChatList onReportSelect={openReport} />
+            </Grid>
+            <Grid size={{ xs: 12, md: 8, lg: 9 }}>
+              <ChatInterface />
+            </Grid>
           </Grid>
-          <Grid size={{ xs: 12, md: 8, lg: 9 }}>
-            <ChatInterface />
-          </Grid>
-        </Grid>
+        </ResponsiveChat>
       </Box>
     </Suspense>
   );
