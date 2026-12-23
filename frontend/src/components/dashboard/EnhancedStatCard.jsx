@@ -9,6 +9,12 @@ const StyledStatCard = styled(GlassCard)(({ theme, cardcolor }) => ({
   padding: theme.spacing(2.5),
   height: '100%',
   minHeight: 160,
+  // Ponsel: kartu ringkas agar empat statistik muat tanpa memenuhi layar.
+  [theme.breakpoints.down('sm')]: {
+    padding: theme.spacing(1.75),
+    minHeight: 0,
+    borderRadius: 16,
+  },
   position: 'relative',
   overflow: 'hidden',
   background: `linear-gradient(135deg, 
@@ -47,6 +53,15 @@ const IconContainer = styled(Box)(({ theme, cardcolor }) => ({
   color: 'white',
   marginBottom: theme.spacing(2),
   transition: 'all 0.3s ease',
+  flexShrink: 0,
+  [theme.breakpoints.down('sm')]: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    marginBottom: 0,
+    boxShadow: `0 4px 12px ${alpha(cardcolor, 0.25)}`,
+    '& .MuiSvgIcon-root': { fontSize: 22 },
+  },
   
   '&:hover': {
     transform: 'scale(1.1) rotate(5deg)',
@@ -73,15 +88,16 @@ const EnhancedStatCard = React.memo(({
   return (
     <StyledStatCard variant="glass" cardcolor={color}>
       <Box sx={{ position: 'relative', zIndex: 1, height: '100%', display: 'flex', flexDirection: 'column' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, mb: 2 }}>
-          <Box sx={{ flex: 1, pr: 1 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: { xs: 1, sm: 2 }, mb: { xs: 0.5, sm: 2 } }}>
+          <Box sx={{ flex: 1, pr: { xs: 0, sm: 1 }, minWidth: 0 }}>
             <Typography 
               variant="body2" 
               color="text.secondary" 
               sx={{ 
-                mb: 1, 
-                fontWeight: 500,
-                fontSize: '0.875rem',
+                mb: { xs: 0.5, sm: 1 }, 
+                fontWeight: { xs: 600, sm: 500 },
+                fontSize: { xs: '0.68rem', sm: '0.875rem' },
+                lineHeight: { xs: 1.3, sm: 1.43 },
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px'
               }}
@@ -99,7 +115,8 @@ const EnhancedStatCard = React.memo(({
                 sx={{ 
                   color: color,
                   letterSpacing: '-0.02em',
-                  fontSize: { xs: '2rem', sm: '2.5rem' }
+                  fontSize: { xs: '1.75rem', sm: '2.5rem' },
+                  lineHeight: 1.1
                 }}
               />
             ) : (
@@ -109,7 +126,8 @@ const EnhancedStatCard = React.memo(({
                 sx={{ 
                   color: color,
                   letterSpacing: '-0.02em',
-                  fontSize: { xs: '2rem', sm: '2.5rem' }
+                  fontSize: { xs: '1.75rem', sm: '2.5rem' },
+                  lineHeight: 1.1
                 }}
               >
                 {prefix}{value}{suffix}
@@ -124,12 +142,12 @@ const EnhancedStatCard = React.memo(({
 
         <Box sx={{ mt: 'auto' }}>
           {showProgress && (
-            <Box sx={{ mb: 2 }}>
+            <Box sx={{ mb: { xs: 0, sm: 2 }, mt: { xs: 1, sm: 0 } }}>
               <LinearProgress 
                 variant="determinate" 
                 value={progressValue}
                 sx={{ 
-                  height: 8, 
+                  height: { xs: 6, sm: 8 }, 
                   borderRadius: 4,
                   bgcolor: alpha(color, 0.1),
                   '& .MuiLinearProgress-bar': {

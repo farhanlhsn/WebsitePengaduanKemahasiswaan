@@ -20,7 +20,9 @@ const StyledSearchField = styled(TextField)(({ theme }) => ({
     backgroundColor: alpha(theme.palette.background.paper, 0.8),
     backdropFilter: 'blur(10px)',
     transition: 'all 0.3s ease',
-    border: `2px solid transparent`,
+    // Garis tipis agar batas kolom terlihat di atas kartu putih, selaras
+    // dengan dropdown filter di sebelahnya (sebelumnya transparan).
+    border: `2px solid ${alpha(theme.palette.text.primary, 0.1)}`,
     
     '&:hover': {
       backgroundColor: theme.palette.background.paper,

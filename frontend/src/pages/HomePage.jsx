@@ -291,37 +291,27 @@ export default function HomePage() {
                 </Button>
               </Box>
 
-              {/* Quick Stats */}
+              {/* Quick Stats: tiga kolom sejajar juga di ponsel (sebelumnya pecah 2 + 1). */}
               <Box sx={{ 
-                display: 'flex', 
-                gap: 4, 
-                justifyContent: { xs: 'center', lg: 'flex-start' },
-                flexWrap: 'wrap'
+                display: 'grid', 
+                gridTemplateColumns: { xs: 'repeat(3, 1fr)', sm: 'repeat(3, auto)' },
+                columnGap: { xs: 1, sm: 4 }, 
+                justifyContent: { xs: 'stretch', sm: 'center', lg: 'flex-start' },
               }}>
-                <Box sx={{ textAlign: 'center' }}>
-                  <Typography variant="h4" fontWeight="bold" color="primary.main">
-                    1,247
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Total Laporan
-                  </Typography>
-                </Box>
-                <Box sx={{ textAlign: 'center' }}>
-                  <Typography variant="h4" fontWeight="bold" color="primary.main">
-                    94%
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Tingkat Kepuasan
-                  </Typography>
-                </Box>
-                <Box sx={{ textAlign: 'center' }}>
-                  <Typography variant="h4" fontWeight="bold" color="primary.main">
-                    24h
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Waktu Respon
-                  </Typography>
-                </Box>
+                {[
+                  ['1,247', 'Total Laporan'],
+                  ['94%', 'Tingkat Kepuasan'],
+                  ['24h', 'Waktu Respon'],
+                ].map(([value, label]) => (
+                  <Box key={label} sx={{ textAlign: 'center', minWidth: 0 }}>
+                    <Typography variant="h4" fontWeight="bold" color="primary.main" sx={{ fontSize: { xs: '1.6rem', sm: '2.125rem' } }}>
+                      {value}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, lineHeight: 1.3 }}>
+                      {label}
+                    </Typography>
+                  </Box>
+                ))}
               </Box>
             </Box>
             
