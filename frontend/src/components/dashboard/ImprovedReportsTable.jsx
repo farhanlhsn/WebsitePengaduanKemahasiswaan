@@ -43,6 +43,7 @@ const ImprovedReportsTable = React.memo(({
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
   const [viewMode, setViewMode] = React.useState(isMobile ? 'card' : 'table');
   const [actionAnchorEl, setActionAnchorEl] = React.useState(null);
   const [actionReport, setActionReport] = React.useState(null);
@@ -136,9 +137,9 @@ const ImprovedReportsTable = React.memo(({
             }}
             onClick={() => openDetail(report)}
           >
-            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+            <CardContent sx={{ p: { xs: 1.75, sm: 3 }, '&:last-child': { pb: { xs: 1.75, sm: 3 } } }}>
               {/* Header */}
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1, mb: { xs: 1, sm: 2 } }}>
                 <Box sx={{ flex: 1, minWidth: 0, pr: 1 }}>
                   <Typography 
                     variant="h6" 
@@ -155,7 +156,7 @@ const ImprovedReportsTable = React.memo(({
                   >
                     {report.title}
                   </Typography>
-                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: { xs: 0, sm: 1 } }}>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                       #{report.registrationNumber}
                     </Typography>
@@ -187,30 +188,31 @@ const ImprovedReportsTable = React.memo(({
               </Box>
 
               {/* Description */}
-              <Box sx={{ mb: 2 }}>
+              <Box sx={{ mb: { xs: 1.5, sm: 2 } }}>
                 <RichTextDisplay 
                   content={report.description}
                   variant="body2"
-                  maxLines={3}
+                  maxLines={isPhone ? 2 : 3}
                   showFullButton={false}
                 />
               </Box>
 
               {/* Category and Date */}
               <Stack 
-                direction={{ xs: 'column', sm: 'row' }} 
+                direction="row"
                 justifyContent="space-between" 
-                alignItems={{ xs: 'flex-start', sm: 'center' }} 
+                alignItems="center"
                 spacing={1}
-                sx={{ mb: 2 }}
+                sx={{ mb: { xs: 0, sm: 2 } }}
               >
                 <Box
                   sx={{
-                    px: 2,
+                    px: { xs: 1.25, sm: 2 },
                     py: 0.5,
                     borderRadius: 2,
                     bgcolor: alpha(CATEGORY_COLOR, 0.1),
                     border: `1px solid ${alpha(CATEGORY_COLOR, 0.2)}`,
+                    minWidth: 0,
                     maxWidth: '100%'
                   }}
                 >
@@ -226,13 +228,14 @@ const ImprovedReportsTable = React.memo(({
                     {report.category?.name || 'Tidak ada kategori'}
                   </Typography>
                 </Box>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
                   {formatDate(report.createdAt)}
                 </Typography>
               </Stack>
             </CardContent>
 
-            <CardActions sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 }, pt: 0 }}>
+            {/* Ponsel: seluruh kartu sudah bisa diketuk, tombol disembunyikan agar ringkas. */}
+            <CardActions sx={{ display: { xs: 'none', sm: 'flex' }, px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 }, pt: 0 }}>
               <EnhancedButton
                 variant="outlined"
                 startIcon={<Visibility />}
@@ -351,9 +354,9 @@ const ImprovedReportsTable = React.memo(({
             display: 'flex', 
             justifyContent: 'space-between', 
             alignItems: { xs: 'flex-start', sm: 'center' }, 
-            mb: 2,
+            mb: { xs: 1.5, sm: 2 },
             flexDirection: { xs: 'column', sm: 'row' },
-            gap: { xs: 2, sm: 0 }
+            gap: { xs: 1.5, sm: 0 }
           }}>
             <Box>
               <Typography variant="h5" fontWeight={700} sx={{ mb: 0.5, fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
@@ -404,7 +407,7 @@ const ImprovedReportsTable = React.memo(({
           {/* Search and Filters */}
           <Box sx={{ 
             display: 'flex', 
-            gap: 2, 
+            gap: { xs: 1.25, sm: 2 }, 
             flexWrap: 'wrap',
             alignItems: 'center',
             flexDirection: { xs: 'column', sm: 'row' }
@@ -414,17 +417,16 @@ const ImprovedReportsTable = React.memo(({
                 value={searchQuery || ''}
                 onChange={onSearchChange}
                 placeholder="Cari laporan..."
-                showFilter
+                size="small"
               />
             </Box>
             
             <Box sx={{ 
               display: 'flex', 
-              gap: 2, 
+              gap: { xs: 1.25, sm: 2 }, 
               width: { xs: '100%', sm: 'auto' },
-              flexDirection: { xs: 'column', sm: 'row' }
             }}>
-              <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 180 } }}>
+              <FormControl size="small" sx={{ flex: { xs: 1, sm: 'none' }, minWidth: { xs: 0, sm: 180 } }}>
                 <InputLabel>Status</InputLabel>
                 <Select
                   value={statusFilter}
@@ -442,7 +444,7 @@ const ImprovedReportsTable = React.memo(({
                 </Select>
               </FormControl>
               
-              <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 180 } }}>
+              <FormControl size="small" sx={{ flex: { xs: 1, sm: 'none' }, minWidth: { xs: 0, sm: 180 } }}>
                 <InputLabel>Kategori</InputLabel>
                 <Select
                   value={categoryFilter}

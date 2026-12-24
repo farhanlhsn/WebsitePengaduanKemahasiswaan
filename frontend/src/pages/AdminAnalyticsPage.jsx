@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
   Fade, Typography, Grid, Box, Paper, Stack,
@@ -14,9 +14,8 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar
 } from 'recharts';
-import { getAdminDashboardStats, getReportStats } from '../services/api';
+import { getAdminDashboardStats, getReportStats, getAdminAnalytics } from '../services/api';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
-import useReportStore from '../stores/reportStore';
 import GlassCard from '../components/ui/GlassCard';
 import AdminSectionHeader from './admin/AdminSectionHeader';
 import { STATUS_CONFIG } from '../utils/statusConfig';
@@ -118,38 +117,18 @@ const TIME_RANGES = [
   { key: 'all', label: 'Semua', hours: null },
 ];
 
-const filterByRange = (items, rangeKey, dateField = 'createdAt') => {
-  if (!items || !Array.isArray(items)) return [];
-  const range = TIME_RANGES.find(r => r.key === rangeKey);
-  if (!range || range.hours === null) return items;
-  const now = new Date();
-  const cutoff = new Date(now.getTime() - range.hours * 60 * 60 * 1000);
-  
-  return items.filter(item => {
-    const itemDate = item[dateField] ? new Date(item[dateField]) : null;
-    return itemDate && itemDate >= cutoff;
-  });
+// Label sumbu-X dari kunci periode server: 'YYYY-MM' | 'YYYY-MM-DD' | 'YYYY-MM-DDTHH'.
+const formatPeriod = (period, bucket) => {
+  const [datePart, hour] = period.split('T');
+  const [year, month, day = 1] = datePart.split('-').map(Number);
+  if (bucket === 'month') {
+    return new Date(year, month - 1, 1).toLocaleDateString('id-ID', { month: 'short', year: '2-digit' });
+  }
+  if (bucket === 'hour') return `${hour}:00`;
+  return `${day}/${month}`;
 };
 
-const buildTrendData = (reports, rangeKey) => {
-  const filtered = filterByRange(reports, rangeKey);
-  const buckets = {};
-  const isAll = rangeKey === 'all';
-  
-  filtered.forEach(r => {
-    const d = new Date(r.createdAt);
-    // If range is 'all', group by Month/Year to prevent overcrowding
-    // Otherwise group by Day/Month
-    const key = isAll 
-      ? d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' })
-      : `${d.getDate()}/${d.getMonth() + 1}`;
-    buckets[key] = (buckets[key] || 0) + 1;
-  });
-
-  // Sort trend data by date if possible
-  return Object.entries(buckets)
-    .map(([date, count]) => ({ date, count }));
-};
+const EMPTY_STATUS = { total: 0, pending: 0, inReview: 0, inProgress: 0, resolved: 0, rejected: 0, canceled: 0 };
 
 // ─── Main Component ─────────────────────────────────────────────────────────────
 const AdminAnalyticsPage = () => {
@@ -160,46 +139,39 @@ const AdminAnalyticsPage = () => {
   const [dashboardStats, setDashboardStats] = useState(null);
   const [, setReportStats] = useState(null);
   const [timeRange, setTimeRange]       = useState('all');
-
-  const { reports, getAllReports } = useReportStore();
+  // Distribusi status & tren dihitung server dari SEMUA laporan dalam rentang
+  // (dulu dari halaman pertama daftar laporan, sehingga maksimal 10 laporan).
+  const [analytics, setAnalytics]       = useState(null);
+  const latestRequest = useRef(0);
 
   const loadAnalytics = useCallback(async () => {
+    const requestId = ++latestRequest.current;
     try {
-      setLoading(true);
-      // Fetch core dashboard and account stats
-      const [dashboard, stats] = await Promise.all([getAdminDashboardStats(), getReportStats()]);
+      const [dashboard, stats, rangeAnalytics] = await Promise.all([
+        getAdminDashboardStats(),
+        getReportStats(),
+        getAdminAnalytics(timeRange),
+      ]);
+      // Abaikan respons usang bila rentang sudah diganti sebelum selesai.
+      if (requestId !== latestRequest.current) return;
       setDashboardStats(dashboard);
       setReportStats(stats);
-      
-      // Ensure reports are loaded in the store for trend/status calculations
-      // Admin should see ALL reports
-      const { reports: storeReports } = useReportStore.getState();
-      if (!storeReports || storeReports.length === 0) {
-        await getAllReports();
-      }
+      setAnalytics(rangeAnalytics);
     } catch (e) {
       console.error('Analytics load error:', e);
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
-  }, [getAllReports]);
+  }, [timeRange]);
 
   useEffect(() => { loadAnalytics(); }, [loadAnalytics]);
 
-  // Filtered reports for time-range aware stats
-  const filteredReports = useMemo(() => filterByRange(reports, timeRange), [reports, timeRange]);
+  const filteredStats = analytics?.status ?? EMPTY_STATUS;
 
-  const filteredStats = useMemo(() => ({
-    total:      filteredReports.length,
-    pending:    filteredReports.filter(r => r.status === 'PENDING').length,
-    inReview:   filteredReports.filter(r => r.status === 'IN_REVIEW').length,
-    inProgress: filteredReports.filter(r => r.status === 'IN_PROGRESS').length,
-    resolved:   filteredReports.filter(r => r.status === 'RESOLVED').length,
-    rejected:   filteredReports.filter(r => r.status === 'REJECTED').length,
-    canceled:   filteredReports.filter(r => r.status === 'CANCELED').length,
-  }), [filteredReports]);
-
-  const trendData = useMemo(() => buildTrendData(reports, timeRange), [reports, timeRange]);
+  const trendData = useMemo(
+    () => (analytics?.trend ?? []).map(t => ({ date: formatPeriod(t.period, analytics.bucket), count: t.count })),
+    [analytics]
+  );
   const topCategories = useMemo(() => dashboardStats?.categories?.topCategories || [], [dashboardStats]);
 
   const statusData = useMemo(() => [
@@ -437,7 +409,7 @@ const AdminAnalyticsPage = () => {
           </Box>
 
           <Box sx={{ height: { xs: 240, sm: 260, md: 280 }, width: '100%' }}>
-            {trendData.length === 0 ? (
+            {trendData.every(t => t.count === 0) ? (
               <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                 <Timeline sx={{ fontSize: 56, color: 'text.disabled', mb: 2 }} />
                 <Typography variant="body2" color="text.secondary" fontWeight={500}>Tidak ada aktivitas dalam periode ini</Typography>

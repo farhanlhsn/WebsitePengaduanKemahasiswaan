@@ -52,6 +52,8 @@ import StatCard from '../components/ui/StatCard';
 import AdminSectionHeader from './admin/AdminSectionHeader';
 import { format } from 'date-fns';
 import getApiErrorMessage from '../utils/getApiErrorMessage';
+import { checkboxCellSx } from '../utils/tableStyles';
+import EmailText from '../components/ui/EmailText';
 
 const UnverifiedUsersPage = () => {
   const headerCellSx = {
@@ -289,19 +291,23 @@ showSnackbar('Gagal memuat detail pengguna: ' + getApiErrorMessage(error), 'erro
               <TableHead>
                 <TableRow>
                   <TableCell 
-                    padding="checkbox"
-                    sx={{ ...headerCellSx, width: 48 }}
+                    padding="none"
+                    sx={{ ...headerCellSx, ...checkboxCellSx }}
                   >
                     <Checkbox
+                      size="small"
+                      sx={{ p: 0.5 }}
+                      inputProps={{ 'aria-label': 'Pilih semua pengguna' }}
                       checked={selectedUsers.length === users.length && users.length > 0}
                       indeterminate={selectedUsers.length > 0 && selectedUsers.length < users.length}
                       onChange={handleSelectAll}
                     />
                   </TableCell>
-                  <TableCell sx={{ ...headerCellSx, width: { xs: '50%', md: '28%' } }}>
+                  <TableCell sx={{ ...headerCellSx, width: { xs: '44%', md: '28%' } }}>
                     Pengguna
                   </TableCell>
-                  <TableCell sx={{ ...headerCellSx, width: { xs: '28%', md: '16%' } }}>
+                  {/* Lebar cukup untuk NIM 10 digit tanpa terpotong (tetap 140px di desktop). */}
+                  <TableCell sx={{ ...headerCellSx, width: { xs: '34%', md: 140 }, px: { xs: 1, md: 2 } }}>
                     NIM
                   </TableCell>
                   <TableCell sx={{ ...headerCellSx, width: '28%', display: { xs: 'none', md: 'table-cell' } }}>
@@ -354,15 +360,20 @@ showSnackbar('Gagal memuat detail pengguna: ' + getApiErrorMessage(error), 'erro
                           }
                         }}
                       >
-                      <TableCell padding="checkbox">
+                      <TableCell padding="none" sx={checkboxCellSx}>
                         <Checkbox
+                          size="small"
+                          sx={{ p: 0.5 }}
+                          inputProps={{ 'aria-label': `Pilih ${user.name || 'pengguna'}` }}
                           checked={selectedUsers.includes(user.id)}
                           onChange={() => handleSelectOne(user.id)}
                         />
                       </TableCell>
-                      <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <TableCell sx={{ pr: { xs: 1, md: 2 } }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+                          {/* Disembunyikan di ponsel: kolom terlalu sempit, nama sudah tertulis. */}
                           <Avatar sx={{
+                            display: { xs: 'none', sm: 'flex' },
                             bgcolor: 'primary.main',
                             width: 34,
                             height: 34,
@@ -371,7 +382,7 @@ showSnackbar('Gagal memuat detail pengguna: ' + getApiErrorMessage(error), 'erro
                           }}>
                             {user.name?.[0]?.toUpperCase()}
                           </Avatar>
-                          <Box>
+                          <Box sx={{ minWidth: 0 }}>
                             <Typography variant="body2" fontWeight={700}>
                               {user.name}
                             </Typography>
@@ -385,26 +396,27 @@ showSnackbar('Gagal memuat detail pengguna: ' + getApiErrorMessage(error), 'erro
                           </Box>
                         </Box>
                       </TableCell>
-                      <TableCell sx={{ overflowWrap: 'anywhere' }}>
+                      <TableCell sx={{ px: { xs: 1, md: 2 } }}>
                         <Typography
                           variant="body2" 
                           sx={{ 
                             fontFamily: 'monospace',
                             bgcolor: 'action.hover',
-                            px: 1,
+                            px: { xs: 0.75, md: 1 },
                             py: 0.5,
                             borderRadius: 1,
                             display: 'inline-block',
-                            fontWeight: 600
+                            fontWeight: 600,
+                            fontSize: { xs: '0.75rem', md: '0.875rem' },
+                            // NIM tidak boleh dipotong di tengah angka.
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {user.nim}
                         </Typography>
                       </TableCell>
-                      <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, overflowWrap: 'anywhere' }}>
-                        <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
-                          {user.email}
-                        </Typography>
+                      <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>
+                        <EmailText email={user.email} variant="body2" fontWeight={600} />
                       </TableCell>
                       <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' } }}>
                         {user.ktmPath ? (

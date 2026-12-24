@@ -29,7 +29,7 @@ Setelah berkas sumber diperbarui, naikkan versi dokumen (mis. v1.1.0), ekspor ul
 | FR-BLK-01 s.d. 03 | Operasi massal oleh admin | Divalidasi per item, maksimal 100 item; item yang gagal dilaporkan terpisah; operasi kategori khusus SUPERADMIN | Lengkapi |
 | 3.2.3 Usability | Preferensi tema disimpan lokal | Disimpan per akun di server (`/users/preferences/me`) | Perbarui |
 | 3.2.4 Reliability | Health check `/api/health`; backup otomatis 02.00 WIB | Ada `/api/health/live` dan `/api/health/ready` (cek DB + Redis). Backup otomatis belum ada di sistem; prosedur manual di Production Runbook | Tambah endpoint; ubah backup menjadi tanggung jawab operasional |
-| 3.2.5 Documentation | Setiap endpoint wajib didokumentasikan | Sudah terpenuhi: OpenAPI 85 endpoint (`docs/api/openapi.json`, Swagger `/api/docs`) | Rujuk dokumen ini |
+| 3.2.5 Documentation | Setiap endpoint wajib didokumentasikan | Sudah terpenuhi: OpenAPI 86 endpoint (`docs/api/openapi.json`, Swagger `/api/docs`) | Rujuk dokumen ini |
 | 4.1.1 Landing Page | Menu Beranda, Bantuan, Tentang; tombol Login | Menu Bantuan, Masuk, Daftar; tidak ada halaman Tentang | Perbarui deskripsi atau screenshot |
 | 4.1.3 Dashboard Admin | Daftar menu sidebar lama | Dasbor, Manajemen Pengguna, Pengguna Belum Verifikasi, Semua Laporan, Chat & Komunikasi, Analitik, Kategori Laporan¹, Kelola Admin¹, Riwayat Audit¹, Sistem & Keamanan, Pengaturan, Bantuan (¹ SUPERADMIN) | Perbarui |
 | 4.3 Software Interface | PostgreSQL, Multer/Sharp, JWT, Docker | Tambah Redis (rate limit), Nodemailer/SMTP (email), Nginx (reverse proxy) | Tambah |

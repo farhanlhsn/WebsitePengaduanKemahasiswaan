@@ -134,6 +134,85 @@
         }
       }
     },
+    "/v1/api/admin/dashboard/analytics": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Distribusi status dan tren laporan untuk halaman Analitik",
+        "description": "Menghitung seluruh laporan (bukan satu halaman daftar) dalam rentang waktu dan scope admin. ADMIN hanya mendapat laporan di kategorinya. Tren terurut kronologis dengan bucket kosong bernilai 0: per jam untuk `24h`, per hari untuk `7d`/`30d`, per bulan untuk `all` (sejak laporan pertama).\n",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "range",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "all"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tzOffset",
+            "description": "Selisih menit waktu lokal klien terhadap UTC (WIB = 420), untuk batas hari/bulan.",
+            "schema": {
+              "type": "integer",
+              "minimum": -720,
+              "maximum": 840,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agregat analitik.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "success",
+                  "statusCode": 200,
+                  "message": "Analytics retrieved successfully",
+                  "data": {
+                    "range": "all",
+                    "bucket": "month",
+                    "status": {
+                      "pending": 7,
+                      "inReview": 0,
+                      "inProgress": 5,
+                      "resolved": 9,
+                      "rejected": 3,
+                      "canceled": 0,
+                      "total": 24
+                    },
+                    "trend": [
+                      {
+                        "period": "2026-10",
+                        "count": 10
+                      },
+                      {
+                        "period": "2026-11",
+                        "count": 14
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/v1/api/admin/export/reports": {
       "get": {
         "tags": [

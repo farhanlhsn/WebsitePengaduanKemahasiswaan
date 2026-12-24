@@ -72,12 +72,14 @@ const AdminReportsPage = () => {
 
   const columns = useMemo(
     () => [
-      { field: 'title', headerName: 'Judul', sortable: true },
-      { field: 'status', headerName: 'Status', type: 'status', sortable: true },
-      { field: 'category', headerName: 'Kategori', sortable: true },
-      { field: 'user', headerName: 'Pelapor', type: 'reporter', sortable: true },
-      { field: 'assignedTo', headerName: 'Petugas', sortable: true },
-      { field: 'createdAt', headerName: 'Tanggal', type: 'date', sortable: true },
+      // hideBelow = lebar ruang tabel minimum (px); kolom tambahan hanya
+      // tampil bila ruang cukup agar kolom utama tidak sesak.
+      { field: 'title', headerName: 'Judul', sortable: true, width: '26%' },
+      { field: 'status', headerName: 'Status', type: 'status', sortable: true, width: '16%' },
+      { field: 'category', headerName: 'Kategori', sortable: true, width: '17%' },
+      { field: 'user', headerName: 'Pelapor', type: 'reporter', sortable: true, width: '15%' },
+      { field: 'assignedTo', headerName: 'Petugas', sortable: true, width: '13%', hideBelow: 900 },
+      { field: 'createdAt', headerName: 'Tanggal', type: 'date', sortable: true, width: '13%', hideBelow: 1000 },
     ],
     []
   );

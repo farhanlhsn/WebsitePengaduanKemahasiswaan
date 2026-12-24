@@ -1,219 +1,165 @@
-import React from 'react';
-import {
-  Box,
-  Paper,
-  Typography,
-  Grid,
-  LinearProgress,
-  Chip,
-  Avatar,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText,
-  Divider
-} from '@mui/material';
-import {
-  TrendingUp,
-  TrendingDown,
-  People,
-  VerifiedUser,
-  Warning,
-  Delete
-} from '@mui/icons-material';
+import React, { useMemo } from 'react';
+import { Box, Paper, Typography, Grid, LinearProgress, Skeleton } from '@mui/material';
+import { People, VerifiedUser, HourglassEmpty, AdminPanelSettings, School } from '@mui/icons-material';
 import { alpha, useTheme } from '@mui/material/styles';
 
+/**
+ * Ringkasan akun untuk halaman Manajemen Pengguna.
+ *
+ * `users` berasal dari getAllUsers(true), jadi juga memuat akun yang sudah
+ * dihapus (soft delete, `deletedAt` terisi). Statistik dihitung dari akun
+ * yang masih aktif; jumlah akun terhapus ditampilkan terpisah.
+ */
 const UserStatistics = ({ users = [], loading = false }) => {
   const theme = useTheme();
 
-  const stats = {
-    total: users.length,
-    verified: users.filter(u => u.isVerified).length,
-    unverified: users.filter(u => !u.isVerified).length,
-    deleted: users.filter(u => u.status === 'DELETED').length,
-    students: users.filter(u => u.role === 'MAHASISWA').length,
-    admins: users.filter(u => u.role === 'ADMIN').length
-  };
+  const stats = useMemo(() => {
+    const active = users.filter((u) => !u.deletedAt);
+    return {
+      total: active.length,
+      deleted: users.length - active.length,
+      verified: active.filter((u) => u.isVerified).length,
+      unverified: active.filter((u) => !u.isVerified).length,
+      students: active.filter((u) => u.role === 'MAHASISWA').length,
+      admins: active.filter((u) => u.role === 'ADMIN' || u.role === 'SUPERADMIN').length,
+    };
+  }, [users]);
 
-  const StatCard = ({ title, value, icon, color, subtitle, trend }) => (
-    <Paper sx={{ 
-      p: 3, 
-      borderRadius: 3,
-      background: `linear-gradient(135deg, 
-        ${alpha(color, 0.05)}, 
-        ${alpha(color, 0.02)})`,
-      border: `1px solid ${alpha(color, 0.1)}`
-    }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-        <Box sx={{ 
-          p: 1.5, 
-          borderRadius: 2, 
-          bgcolor: alpha(color, 0.1),
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center'
-        }}>
-          {icon}
-        </Box>
-        {trend && (
-          <Chip 
-            icon={trend === 'up' ? <TrendingUp /> : <TrendingDown />}
-            label={trend === 'up' ? '+12%' : '-5%'}
-            color={trend === 'up' ? 'success' : 'error'}
-            size="small"
-          />
-        )}
-      </Box>
-      
-      <Typography variant="h3" fontWeight={700} color={color} gutterBottom>
-        {value}
-      </Typography>
-      
-      <Typography variant="body2" color="text.secondary" gutterBottom>
-        {title}
-      </Typography>
-      
-      {subtitle && (
-        <Typography variant="caption" color="text.secondary">
-          {subtitle}
-        </Typography>
-      )}
-    </Paper>
+  const pct = (n) => (stats.total > 0 ? (n / stats.total) * 100 : 0);
+
+  const cardSx = (color) => ({
+    p: { xs: 2, sm: 2.5 },
+    height: '100%',
+    borderRadius: 3,
+    border: `1px solid ${alpha(color, 0.14)}`,
+    background: `linear-gradient(135deg, ${alpha(color, 0.06)}, ${alpha(color, 0.015)})`,
+    boxShadow: 'none',
+    display: 'flex',
+    flexDirection: 'column',
+  });
+
+  const IconBadge = ({ color, children }) => (
+    <Box
+      sx={{
+        width: 44,
+        height: 44,
+        flexShrink: 0,
+        borderRadius: 2,
+        bgcolor: alpha(color, 0.12),
+        color,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {children}
+    </Box>
   );
 
-  const ProgressCard = ({ title, value, total, color, subtitle }) => (
-    <Paper sx={{ p: 3, borderRadius: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="h6" fontWeight={600}>
-          {title}
-        </Typography>
-        <Typography variant="h6" color={color} fontWeight={700}>
-          {value}/{total}
-        </Typography>
+  const StatCard = ({ title, value, icon, color, subtitle }) => (
+    <Paper sx={cardSx(color)}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="body2" color="text.secondary" fontWeight={600}>
+            {title}
+          </Typography>
+          <Typography variant="h3" fontWeight={800} sx={{ color, lineHeight: 1.1, mt: 0.5, fontSize: { xs: '2rem', sm: '2.4rem' } }}>
+            {value}
+          </Typography>
+        </Box>
+        <IconBadge color={color}>{icon}</IconBadge>
       </Box>
-      
-      <LinearProgress 
-        variant="determinate" 
-        value={(value / total) * 100} 
-        sx={{ 
-          height: 8, 
-          borderRadius: 4,
-          bgcolor: alpha(color, 0.1),
-          '& .MuiLinearProgress-bar': {
-            bgcolor: color,
-            borderRadius: 4
-          }
-        }} 
-      />
-      
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ mt: 'auto', pt: 1.5 }}>
         {subtitle}
       </Typography>
     </Paper>
   );
 
-  if (loading) {
+  const RoleRow = ({ icon, label, value, color }) => (
+    <Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
+        <Box sx={{ color, display: 'flex' }}>{icon}</Box>
+        <Typography variant="body2" fontWeight={600} sx={{ flex: 1 }}>
+          {label}
+        </Typography>
+        <Typography variant="body2" fontWeight={700}>
+          {value}
+        </Typography>
+      </Box>
+      <LinearProgress
+        variant="determinate"
+        value={pct(value)}
+        sx={{
+          height: 6,
+          borderRadius: 3,
+          bgcolor: alpha(color, 0.12),
+          '& .MuiLinearProgress-bar': { bgcolor: color, borderRadius: 3 },
+        }}
+      />
+    </Box>
+  );
+
+  const gridItem = { xs: 12, sm: 6, lg: 3 };
+
+  if (loading && users.length === 0) {
     return (
-      <Grid container spacing={3}>
-        {[...Array(8)].map((_, index) => (
-          <Grid size={{ xs: 12, sm: 6, lg: 3 }} key={index}>
-            <Paper sx={{ p: 3, borderRadius: 3 }}>
-              <LinearProgress />
-            </Paper>
+      <Grid container spacing={{ xs: 2, md: 3 }} sx={{ mb: 3 }}>
+        {[...Array(4)].map((_, index) => (
+          <Grid size={gridItem} key={index}>
+            <Skeleton variant="rounded" height={132} sx={{ borderRadius: 3 }} />
           </Grid>
         ))}
       </Grid>
     );
   }
 
-  return (
-    <Box>
-      {/* Main Statistics */}
-      <Grid container spacing={3} sx={{ 
-         display: 'grid',
-         gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', // Membuat kolom yang fleksibel
-         gridGap: '20px',
-         mb: 3
-      }}>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatCard
-            title="Total Pengguna"
-            value={stats.total}
-            icon={<People sx={{ color: theme.palette.primary.main }} />}
-            color={theme.palette.primary.main}
-            subtitle="Semua pengguna terdaftar"
-            trend="up"
-          />
-        </Grid>
-        
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatCard
-            title="Terverifikasi"
-            value={stats.verified}
-            icon={<VerifiedUser sx={{ color: theme.palette.success.main }} />}
-            color={theme.palette.success.main}
-            subtitle="Mahasiswa terverifikasi"
-          />
-        </Grid>
-        
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatCard
-            title="Belum Terverifikasi"
-            value={stats.unverified}  
-            icon={<Warning sx={{ color: theme.palette.warning.main }} />}
-            color={theme.palette.warning.main}
-            subtitle="Menunggu verifikasi"
-          />
-        </Grid>
+  const { primary, success, warning, secondary } = theme.palette;
 
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3, borderRadius: 3 }}>
-            <Typography variant="h6" fontWeight={600} gutterBottom>
-              Distribusi Peran
-            </Typography>
-            
-            <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
-              <Chip 
-                icon={<People />}
-                label={`Mahasiswa (${stats.students})`}
-                color="primary"
-                variant="outlined"
-              />
-              <Chip 
-                icon={<VerifiedUser />}
-                label={`Admin (${stats.admins})`}
-                color="secondary"
-                variant="outlined"
-              />
-            </Box>
-            
-            <Box sx={{ display: 'flex', gap: 2 }}>
-              <Box sx={{ flex: 1 }}>
-                <Typography variant="body2" color="text.secondary" gutterBottom>
-                  Mahasiswa
-                </Typography>
-                <LinearProgress 
-                  variant="determinate" 
-                  value={stats.total > 0 ? (stats.students / stats.total) * 100 : 0}
-                  sx={{ height: 6, borderRadius: 3 }}
-                />
-              </Box>
-              <Box sx={{ flex: 1 }}>
-                <Typography variant="body2" color="text.secondary" gutterBottom>
-                  Admin
-                </Typography>
-                <LinearProgress 
-                  variant="determinate" 
-                  value={stats.total > 0 ? (stats.admins / stats.total) * 100 : 0}
-                  sx={{ height: 6, borderRadius: 3 }}
-                />
-              </Box>
-            </Box>
-          </Paper>
-        </Grid>
+  return (
+    <Grid container spacing={{ xs: 2, md: 3 }} sx={{ mb: 3 }}>
+      <Grid size={gridItem}>
+        <StatCard
+          title="Total Pengguna"
+          value={stats.total}
+          icon={<People />}
+          color={primary.main}
+          subtitle={stats.deleted > 0 ? `Akun aktif · ${stats.deleted} dihapus` : 'Akun aktif'}
+        />
       </Grid>
-    </Box>
+
+      <Grid size={gridItem}>
+        <StatCard
+          title="Terverifikasi"
+          value={stats.verified}
+          icon={<VerifiedUser />}
+          color={success.main}
+          subtitle={`${Math.round(pct(stats.verified))}% dari seluruh akun`}
+        />
+      </Grid>
+
+      <Grid size={gridItem}>
+        <StatCard
+          title="Belum Terverifikasi"
+          value={stats.unverified}
+          icon={<HourglassEmpty />}
+          color={warning.main}
+          subtitle="Menunggu verifikasi KTM"
+        />
+      </Grid>
+
+      <Grid size={gridItem}>
+        <Paper sx={cardSx(secondary.main)}>
+          <Typography variant="body2" color="text.secondary" fontWeight={600} sx={{ mb: 1.5 }}>
+            Distribusi Peran
+          </Typography>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <RoleRow icon={<School fontSize="small" />} label="Mahasiswa" value={stats.students} color={primary.main} />
+            <RoleRow icon={<AdminPanelSettings fontSize="small" />} label="Admin" value={stats.admins} color={secondary.main} />
+          </Box>
+        </Paper>
+      </Grid>
+    </Grid>
   );
 };
 
-export default UserStatistics; 
+export default UserStatistics;
