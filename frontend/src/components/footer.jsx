@@ -178,7 +178,7 @@ export default function Footer() {
         
         <Box sx={{ textAlign: 'center' }}>
           <Typography variant="caption" display="block" sx={{ fontWeight: 500, opacity: 0.9 }}>
-            © {new Date().getFullYear()} Muhammad Farhan Al Hasan
+            © 2026 Universitas Telkom · Dibuat oleh Bintang Vieshe Mone, Muhammad Farhan Al Hasan, dkk.
           </Typography>
         </Box>
       </Container>

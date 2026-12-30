@@ -10,7 +10,7 @@
     "type": "git",
     "url": "git+https://github.com/farhanlhsn/WebsitePengaduanKemahasiswaan.git"
   },
-  "license": "ISC",
+  "license": "UNLICENSED",
   "author": "",
   "type": "commonjs",
   "main": "index.js",
