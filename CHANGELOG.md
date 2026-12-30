@@ -46,6 +46,7 @@ Tambahkan entri di bagian **Belum dirilis** setiap kali menggabungkan perubahan 
 - Diagram ERD (mermaid) dan peta dokumentasi di `docs/DeveloperGuide.md`; README untuk `docs/superpowers/`.
 
 ### Diubah
+- Lisensi repositori dinyatakan **proprietary** dengan Universitas Telkom sebagai Pemegang Hak Cipta, sesuai surat pencatatan ciptaan nomor 001392776 (lihat `LICENSE`). Sebelumnya `package.json` mencantumkan ISC. Teks hak cipta di footer ikut disesuaikan.
 - Tampilan ponsel dasbor mahasiswa lebih ringkas: kartu statistik lebih kecil, filter Status dan Kategori berdampingan, kartu laporan tanpa tombol "Lihat Detail" (seluruh kartu bisa diketuk), dan kolom pencarian kini bergaris tepi. Statistik di hero landing page tampil sejajar tiga kolom di ponsel.
 - Anotasi `@swagger` dipindahkan dari file route dan `app.js` ke file YAML per modul; `config/swagger.js` kini hanya membaca folder `src/docs/openapi/`.
 - Dokumen serah terima, user manual bergambar, dan daftar revisi SRS/SDD ditambahkan di `docs/`.

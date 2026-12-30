@@ -362,4 +362,8 @@ Semua variabel `VITE_*` dibaca saat **build**. Di Docker, nilainya dikirim sebag
 
 ## 📄 Lisensi
 
-Proyek ini dikembangkan untuk keperluan Computing Project di Universitas Bung Hatta.
+Perangkat lunak ini bersifat **proprietary**, bukan open source. Hak Cipta © 2026 Universitas Telkom, seluruh hak dilindungi.
+
+Tercatat di Kementerian Hukum RI sebagai **ASPIRA: Aplikasi Aspirasi dan Pengaduan Mahasiswa** (nomor permohonan EC002026132351, nomor pencatatan 001392776). Dilarang menggunakan, menyalin, mengubah, atau mendistribusikan kode ini tanpa izin tertulis dari Pemegang Hak Cipta. Ketentuan lengkap dan daftar pencipta ada di [`LICENSE`](LICENSE).
+
+Proyek ini dikembangkan sebagai Computing Project mahasiswa S1 Informatika Universitas Telkom, dengan Universitas Bung Hatta sebagai mitra.
